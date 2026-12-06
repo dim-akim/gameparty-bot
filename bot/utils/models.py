@@ -97,6 +97,16 @@ class ResolvedMessage:
     ready_for: int | None = None
     not_resolved: list[str] = field(default_factory=list)
 
+    @property
+    def requested_game(self) -> str | None:
+        """Игра, которую явно указал игрок, или None, если он её не называл."""
+        if self.game:
+            return self.game
+        if self.not_resolved:
+            # Незнакомое слово считаем названием игры
+            return self.not_resolved[0]
+        return None
+
     @classmethod
     def from_list(cls, words: list[str] | None) -> 'ResolvedMessage':
         """Разбирает список слов в игру, день, время начала и длительность игры."""
@@ -206,13 +216,7 @@ class ReadyMessage:
         if ready_until is None and message.ready_for:
             # Длительность «на 3 часа» превращаем в час окончания игры
             ready_until = ready_from + message.ready_for
-        if message.game:
-            game = message.game
-        elif message.not_resolved:
-            # Незнакомое слово считаем названием игры
-            game = message.not_resolved[0]
-        else:
-            game = DEFAULT['game']
+        game = message.requested_game or DEFAULT['game']
         ready_message = cls(game=game,
                             day=_make_datestr(message),
                             ready_from=ready_from,
@@ -240,6 +244,22 @@ class ReadyTime:
             logger.error(f'Неизвестное действие с временем: {action}')
 
         self.validate_time(action)
+
+    def adjust(self, start: int | None = None, finish: int | None = None) -> None:
+        """Меняет начало и/или конец готовности по просьбе игрока.
+
+        Если явный конец не передан, следит, чтобы интервал не схлопнулся.
+        """
+        if start is None and finish is None:
+            return
+        if start is not None:
+            self.since = start % 24
+        if finish is not None:
+            self.until = min(max(finish, 1), 24)
+        elif self.since >= self.until:
+            self.until = min(self.since + 1, 24)
+
+        self.validate_time()
 
     def validate_time(self, action: str = PLUS) -> None:
         """Держит часы в допустимых пределах: начало 0–23, окончание 1–24."""

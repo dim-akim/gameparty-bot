@@ -5,60 +5,55 @@ from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from bot.utils import ReadyMessage, ResolvedMessage, make_inline_keyboard, log_entry_with_several_lines
+from bot.utils import (ReadyMessage, ResolvedMessage, PARTY_TEXT_COMMAND,
+                       make_inline_keyboard, log_entry_with_several_lines)
 from bot.config import TIMESTAMP, CALLBACK_PREFIX, PLUS, MINUS, WEEKDAY, aliases
 
 logger = logging.getLogger(__name__)
 
 
 async def party_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Команда /party: показывает сегодняшние пати по всем играм."""
     logger.info(f'Command /party is triggered by {update.effective_user}')
-    args = context.args
-    if args:
-        resolved = ResolvedMessage.from_list(context.args)
-        # День мог быть указан как «сегодня» (0), поэтому сравниваем с None
-        if resolved.day is None and resolved.weekday is None:
-            return await say_incorrect_day(update, context)
-        else:
-            day = ReadyMessage.from_resolved(resolved).day
-    else:
-        day = str(date.today())
-    return await show_party(day, update, context)
+    await show_party(str(date.today()), update, context)
 
 
-async def show_party(day: str, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def party_by_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Текстовый вызов «пати …»: день и игра разбираются из сообщения."""
+    message_text = update.effective_message.text or ''
+    logger.debug(f'Текстовый вызов пати от {update.effective_user}: {message_text}')
+    arguments = PARTY_TEXT_COMMAND.extract_arguments(message_text) or []
+    resolved = ResolvedMessage.from_list(arguments)
+    day = ReadyMessage.from_resolved(resolved).day
+    await show_party(day, update, context, resolved.requested_game)
+
+
+async def show_party(day: str,
+                     update: Update,
+                     context: ContextTypes.DEFAULT_TYPE,
+                     game_filter: str | None = None) -> None:
+    """Показывает пати за день, при необходимости только по одной игре."""
     games = context.chat_data.get(day, {})
-    if not games:
-        logger.info(f'No party for now on day {day}')
-        text = (f'На {_date_rus(day)} пока нет пати, все слишком слабые.\n'
-                '\n'
-                'Будь сильным игроком, жми /ready и погнали!')
+    visible_games = [game for game, players in games.items()
+                     if players and (game_filter is None or game == game_filter)]
+    if not visible_games:
+        logger.info(f'No party for {game_filter or "any game"} on day {day}')
+        if game_filter:
+            text = (f'На {format_date_ru(day)} никто не собирается играть в {game_filter}.\n'
+                    '\n'
+                    'Будь первым, жми /ready и погнали!')
+        else:
+            text = (f'На {format_date_ru(day)} пока нет пати, все слишком слабые.\n'
+                    '\n'
+                    'Будь сильным игроком, жми /ready и погнали!')
         await context.bot.send_message(
             update.effective_chat.id,
             text=text,
             parse_mode=ParseMode.HTML
         )
         return
-    for game in games:
-        if len(context.chat_data[day][game]) > 0:
-            await show_one_game(game, day, update, context)
-
-
-async def say_incorrect_day(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    logger.warning(f'{context.args=} has not a valid day or weekday')
-    text = ('Не могу разобрать, что за день такой:\n'
-            f'{" ".join(context.args)}\n'
-            '\n'
-            'Я могу понять <i>дни недели</i> или слова: <i>сегодня</i>, <i>завтра</i>, <i>послезавтра</i>:\n'
-            '\n'
-            '/party\n'
-            '<code>/party завтра</code>\n'
-            '<code>/party в четверг</code>\n')
-    await context.bot.send_message(
-        update.effective_chat.id,
-        text=text,
-        parse_mode=ParseMode.HTML
-    )
+    for game in visible_games:
+        await show_one_game(game, day, update, context)
 
 
 async def show_one_game(game: str, day: str, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -66,7 +61,7 @@ async def show_one_game(game: str, day: str, update: Update, context: ContextTyp
     party = context.chat_data[day][game]
     weekday = _make_weekday_str(day)
     players_amount = len(party)
-    text = (f'<code>Дата:    </code>{_date_rus(day)} <b>{weekday}</b>\n'
+    text = (f'<code>Дата:    </code>{format_date_ru(day)} <b>{weekday}</b>\n'
             f'<code>Игра:    </code>{game}\n'
             f'\n'
             f'<code>Игроков: </code>{players_amount} из 5\n')
@@ -98,7 +93,7 @@ def _make_weekday_str(day: str):
     return 'Сегодня' if weekday == date.today().weekday() else aliases[WEEKDAY][str(weekday)][0].capitalize()
 
 
-def _date_rus(day: str):
+def format_date_ru(day: str) -> str:
     return date.fromisoformat(day).strftime(TIMESTAMP)
 
 

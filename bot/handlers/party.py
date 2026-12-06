@@ -6,7 +6,7 @@ from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
 from bot.utils import (ReadyMessage, ResolvedMessage, PARTY_TEXT_COMMAND,
-                       make_inline_keyboard, log_entry_with_several_lines)
+                       make_inline_keyboard, log_entry_with_several_lines, pin_board)
 from bot.config import TIMESTAMP, CALLBACK_PREFIX, PLUS, MINUS, WEEKDAY, aliases
 
 logger = logging.getLogger(__name__)
@@ -80,12 +80,14 @@ async def show_one_game(game: str, day: str, update: Update, context: ContextTyp
             reply_markup=keyboard
         )
     else:
-        await context.bot.send_message(
+        message = await context.bot.send_message(
             update.effective_chat.id,
             text=text,
             parse_mode=ParseMode.HTML,
             reply_markup=keyboard
         )
+        # Новое сообщение о готовности заменяет прошлое и закрепляется в чате
+        await pin_board(message, day, game, context)
 
 
 def _make_weekday_str(day: str):

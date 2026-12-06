@@ -18,7 +18,7 @@ from telegram.ext import (ApplicationBuilder,
 
 from bot import config
 import bot.handlers as handlers
-from bot.utils import PARTY_TEXT_COMMAND, READY_TEXT_COMMAND, UNREADY_TEXT_COMMAND
+from bot.utils import PARTY_TEXT_COMMAND, READY_TEXT_COMMAND, UNREADY_TEXT_COMMAND, restore_unpins
 
 
 config.configure_logging(logging.INFO)
@@ -42,6 +42,9 @@ def run_gameparty_bot():
         config.ECHO_TOKEN if config.APP_ENV == 'dev' else config.BOT_TOKEN
     ).persistence(
         PicklePersistence(config.WORKDIR / config.PERSISTENCE_FILE, update_interval=60)
+    ).post_init(
+        # После перезапуска возвращаем в очередь открепления закреплённых сообщений
+        restore_unpins
     ).build()
 
     logger.debug('App created')

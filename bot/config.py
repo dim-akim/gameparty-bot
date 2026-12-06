@@ -26,6 +26,8 @@ APP_ENV = os.getenv('APP_ENV')
 BASE_DIR = Path.cwd()
 WORKDIR = BASE_DIR / 'bot'
 PERSISTENCE_FILE = 'persistence.pickle'
+# Час, в который сообщение открепляется на следующий после игры день
+UNPIN_HOUR = 5
 
 # Telegram-бот
 BOT_TOKEN = os.getenv('BOT_TOKEN')
@@ -35,6 +37,9 @@ SUPERUSER_ID = int(os.getenv('SUPERUSER_ID'))
 SUPERUSER_USERNAME = os.getenv('SUPERUSER_USERNAME')
 
 CALLBACK_PREFIX = ''
+
+# Где в bot_data лежат сведения о закреплённых сообщениях
+PINNED_BOARDS_KEY = 'pinned_boards'
 
 # Слова-псевдонимы
 ALIASES_FILE = 'aliases.json'

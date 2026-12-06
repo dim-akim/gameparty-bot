@@ -41,9 +41,11 @@ ALIASES_FILE = 'aliases.json'
 with open(WORKDIR / ALIASES_FILE, encoding='utf-8') as file:
     aliases = json.load(file)
 
-DEFAULT = aliases.pop('default')
-NUMERALS = aliases.pop('numerals')
-GAME, DAY, WEEKDAY, TIME, OTHER = aliases.keys()
+DEFAULT = aliases['default']
+# Группы псевдонимов: игра, день, день недели, время, числительные, служебные слова.
+# NUMERALS здесь - имя группы, сами числа лежат в aliases[NUMERALS]
+GAME, DAY, WEEKDAY, TIME, NUMERALS, OTHER = (category for category in aliases
+                                             if category != 'default')
 FROM, UNTIL, AT, FOR, HOUR, HOURS = aliases[OTHER].keys()
 
 READY = 'ready'

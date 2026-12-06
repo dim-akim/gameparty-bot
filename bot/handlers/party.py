@@ -5,9 +5,8 @@ from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from bot.utils import (ReadyMessage, ResolvedMessage,
-                       make_inline_keyboard, log_entry_with_several_lines, ReadyTime)
-from bot.config import TIMESTAMP, CALLBACK_PREFIX, DEFAULT, GAME, PLUS, MINUS, WEEKDAY, aliases
+from bot.utils import ReadyMessage, ResolvedMessage, make_inline_keyboard, log_entry_with_several_lines
+from bot.config import TIMESTAMP, CALLBACK_PREFIX, PLUS, MINUS, WEEKDAY, aliases
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +16,8 @@ async def party_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     args = context.args
     if args:
         resolved = ResolvedMessage.from_list(context.args)
-        if not resolved.day and not resolved.weekday:
+        # День мог быть указан как «сегодня» (0), поэтому сравниваем с None
+        if resolved.day is None and resolved.weekday is None:
             return await say_incorrect_day(update, context)
         else:
             day = ReadyMessage.from_resolved(resolved).day
@@ -29,9 +29,6 @@ async def party_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 async def show_party(day: str, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     games = context.chat_data.get(day, {})
     if not games:
-        # context.chat_data[day] = games
-        # context.chat_data[day][DEFAULT[GAME]] = {}
-        # return await show_one_game(DEFAULT[GAME], day, update, context)
         logger.info(f'No party for now on day {day}')
         text = (f'На {_date_rus(day)} пока нет пати, все слишком слабые.\n'
                 '\n'
@@ -41,6 +38,7 @@ async def show_party(day: str, update: Update, context: ContextTypes.DEFAULT_TYP
             text=text,
             parse_mode=ParseMode.HTML
         )
+        return
     for game in games:
         if len(context.chat_data[day][game]) > 0:
             await show_one_game(game, day, update, context)
@@ -102,10 +100,6 @@ def _make_weekday_str(day: str):
 
 def _date_rus(day: str):
     return date.fromisoformat(day).strftime(TIMESTAMP)
-
-
-def _get_start_time(party: dict[str, ReadyTime]):
-    pass
 
 
 if __name__ == '__main__':

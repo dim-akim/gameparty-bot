@@ -18,6 +18,7 @@ from telegram.ext import (ApplicationBuilder,
 
 from bot import config
 import bot.handlers as handlers
+from bot.utils.text import READY_TEXT_PATTERN
 
 
 config.configure_logging(logging.INFO)
@@ -48,6 +49,10 @@ def run_gameparty_bot():
         app.add_handler(CommandHandler(command_name, command_handler))
 
     app.add_handler(CallbackQueryHandler(handlers.process_button))
+
+    # Текстовый вызов «реди …» добавляем раньше общих обработчиков текста,
+    # иначе сообщение перехватит ветка dev/prod ниже
+    app.add_handler(MessageHandler(filters.Regex(READY_TEXT_PATTERN), handlers.ready_by_text))
 
     # for pattern, handler in CALLBACK_QUERY_HANDLERS.items():
     #     app.add_handler(CallbackQueryHandler(handler, pattern=pattern))

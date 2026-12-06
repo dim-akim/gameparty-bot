@@ -3,7 +3,7 @@ import logging
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.config import aliases, FROM, UNTIL, READY, UNREADY, CHECKED, PLUS, MINUS
-from bot.utils.models import ReadyTime
+from bot.utils import ReadyTime
 
 logger = logging.getLogger(__name__)
 

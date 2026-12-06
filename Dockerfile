@@ -1,4 +1,4 @@
-FROM python:3.12.7-slim AS builder
+FROM python:3.15.2-slim AS builder
 
 WORKDIR /app
 ENV VIRTUAL_ENV=/app/.venv
@@ -7,7 +7,7 @@ RUN python -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 RUN pip install --no-cache-dir -U -r requirements.txt
 
-FROM python:3.12.7-slim
+FROM python:3.15.2-slim
 
 WORKDIR /app
 COPY --from=builder /app .

@@ -2,8 +2,6 @@
 Бот сбора на игровое пати в Телеграм чате
 """
 
-import html
-import json
 import logging
 
 from telegram import Update
@@ -67,32 +65,16 @@ def run_gameparty_bot():
     # for pattern, handler in CALLBACK_QUERY_HANDLERS.items():
     #     app.add_handler(CallbackQueryHandler(handler, pattern=pattern))
 
+    # Сообщения без ключевых слов не обрабатываем и никак на них не отвечаем,
+    # поэтому обработчика на произвольный текст здесь нет
     if config.APP_ENV == 'dev':
-        app.add_handler(MessageHandler(filters.TEXT, echo))
         app.add_handler(CallbackQueryHandler(callback_query_echo))
     elif config.APP_ENV == 'prod':
-        app.add_handler(MessageHandler(filters.TEXT, log_missing))
         app.add_handler(CallbackQueryHandler(log_missing))
 
     app.add_error_handler(handlers.error_handler)
 
     app.run_polling()
-
-
-async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    update_str = update.to_dict() if isinstance(update, Update) else str(update)
-    message = (
-        "Это сообщение означает, что бот что-то не отловил:\n\n"
-        f"<pre>update = {html.escape(json.dumps(update_str, indent=2, ensure_ascii=False))}"
-        "</pre>\n\n"
-        f"<pre>context.bot_data = {html.escape(str(context.chat_data))}</pre>\n\n"
-    )
-
-    await context.bot.send_message(
-        chat_id=config.SUPERUSER_ID,
-        text=message,
-        parse_mode=ParseMode.HTML
-    )
 
 
 async def callback_query_echo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

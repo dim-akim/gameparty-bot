@@ -42,7 +42,7 @@ async def unready(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     logger.debug(f'Команда /unready от {update.effective_user}')
     day = str(date.today())
     removed_games = await remove_ready(update.effective_user.name, day, None, context)
-    await say_unready_result(update, context, day, None, removed_games)
+    await show_unready_result(update, context, day, None, removed_games)
 
 
 async def unready_by_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -69,7 +69,7 @@ async def unready_by_text(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return
 
     removed_games = await remove_ready(username, day, game, context)
-    await say_unready_result(update, context, day, game, removed_games)
+    await show_unready_result(update, context, day, game, removed_games)
 
 
 async def register_ready(update: Update,
@@ -162,21 +162,21 @@ async def say_no_readiness(update: Update,
     await _send_text(update, context, text)
 
 
-async def say_unready_result(update: Update,
-                             context: ContextTypes.DEFAULT_TYPE,
-                             day: str,
-                             game: str | None,
-                             removed_games: list[str]) -> None:
-    if removed_games:
+async def show_unready_result(update: Update,
+                              context: ContextTypes.DEFAULT_TYPE,
+                              day: str,
+                              game: str | None,
+                              removed_games: list[str]) -> None:
+    """Показывает карточки игр, откуда снята готовность, или сообщает об её отсутствии."""
+    if not removed_games:
         if game:
-            text = f'Снял готовность в {game} на {format_date_ru(day)}.'
+            text = f'Ты не отмечен как готовый в {game} на {format_date_ru(day)}.'
         else:
-            text = f'Снял готовность на {format_date_ru(day)}: {", ".join(removed_games)}.'
-    elif game:
-        text = f'Ты не отмечен как готовый в {game} на {format_date_ru(day)}.'
-    else:
-        text = f'На {format_date_ru(day)} у тебя нет отметок готовности.'
-    await _send_text(update, context, text)
+            text = f'На {format_date_ru(day)} у тебя нет отметок готовности.'
+        return await _send_text(update, context, text)
+    # Карточки отменённых игр показываем вместо короткого подтверждения
+    for removed_game in removed_games:
+        await show_one_game(removed_game, day, update, context)
 
 
 async def _send_text(update: Update, context: ContextTypes.DEFAULT_TYPE, text: str) -> None:

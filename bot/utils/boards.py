@@ -8,7 +8,7 @@ import asyncio
 import logging
 from datetime import date, datetime, time, timedelta
 
-from telegram import Bot, Message
+from telegram import Bot, Message, Update
 from telegram.error import TelegramError
 from telegram.ext import Application, ContextTypes
 
@@ -136,3 +136,27 @@ async def _pin_message(bot: Bot, chat_id: int, message_id: int) -> None:
     except TelegramError as error:
         logger.warning(f'Не удалось закрепить сообщение {message_id} '
                        f'в чате {chat_id}: {error}')
+
+
+async def hide_pin_notice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Удаляет сервисное сообщение о закреплении, если закрепили нашу карточку.
+
+    Telegram показывает в чате сообщение «закрепил сообщение»; бот не может
+    отправить закрепление без него, поэтому убирает его следующей репликой.
+    """
+    message = update.effective_message
+    pinned_message = message.pinned_message
+    if pinned_message is None:
+        return
+
+    chat_boards = context.bot_data.get(PINNED_BOARDS_KEY, {}).get(message.chat_id, {})
+    if not any(board['message_id'] == pinned_message.message_id
+               for board in chat_boards.values()):
+        # Чужое закрепление не трогаем
+        return
+
+    try:
+        await message.delete()
+    except TelegramError as error:
+        logger.warning(f'Не удалось удалить уведомление о закреплении '
+                       f'в чате {message.chat_id}: {error}')

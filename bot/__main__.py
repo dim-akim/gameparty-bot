@@ -18,7 +18,8 @@ from telegram.ext import (ApplicationBuilder,
 
 from bot import config
 import bot.handlers as handlers
-from bot.utils import PARTY_TEXT_COMMAND, READY_TEXT_COMMAND, UNREADY_TEXT_COMMAND, restore_unpins
+from bot.utils import (PARTY_TEXT_COMMAND, READY_TEXT_COMMAND, UNREADY_TEXT_COMMAND,
+                       hide_pin_notice, restore_unpins)
 
 
 config.configure_logging(logging.INFO)
@@ -58,6 +59,10 @@ def run_gameparty_bot():
     app.add_handler(MessageHandler(filters.Regex(READY_TEXT_COMMAND.pattern), handlers.ready_by_text))
     app.add_handler(MessageHandler(filters.Regex(UNREADY_TEXT_COMMAND.pattern), handlers.unready_by_text))
     app.add_handler(MessageHandler(filters.Regex(PARTY_TEXT_COMMAND.pattern), handlers.party_by_text))
+
+    # Уведомление «закрепил сообщение» бот удаляет сам, чтобы в чате не
+    # оставалось сервисного сообщения о закреплении
+    app.add_handler(MessageHandler(filters.StatusUpdate.PINNED_MESSAGE, hide_pin_notice))
 
     # for pattern, handler in CALLBACK_QUERY_HANDLERS.items():
     #     app.add_handler(CallbackQueryHandler(handler, pattern=pattern))

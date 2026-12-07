@@ -38,6 +38,9 @@ SUPERUSER_USERNAME = os.getenv('SUPERUSER_USERNAME')
 
 CALLBACK_PREFIX = ''
 
+# Лимит одного сообщения в Telegram — 4096 символов; оставляем запас на теги
+SAFE_MESSAGE_LENGTH = 3900
+
 # Где в bot_data лежат сведения о закреплённых сообщениях
 PINNED_BOARDS_KEY = 'pinned_boards'
 

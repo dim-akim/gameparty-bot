@@ -12,16 +12,13 @@ from bot import config
 
 logger = logging.getLogger(__name__)
 
-# Лимит одного сообщения в Telegram — 4096 символов; оставляем запас на теги
-SAFE_MESSAGE_LENGTH = 3900
-
 
 def class_to_dict(obj) -> dict:
     return obj.__dict__
 
 
 def _limited_html(text: str, keep_tail: bool = False,
-                  limit: int = SAFE_MESSAGE_LENGTH) -> str:
+                  limit: int = config.SAFE_MESSAGE_LENGTH) -> str:
     """Экранирует текст для HTML и обрезает его до лимита Telegram.
 
     keep_tail=True оставляет конец текста — так у трейсбека видны последние кадры.
